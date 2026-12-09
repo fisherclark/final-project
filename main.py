@@ -95,12 +95,14 @@ class Player(GameThing):
         self.position()
         surface = pygame.transform.scale_by(self.img, self.factor)
         screen.blit(surface, (self.rect.x, self.rect.y))
-    #move player using its direction and a distance
+    #move player using its direction and a distance; trigonomotry!
     def move(self, dist):
         self.x += self.xvel*dist*math.cos(math.radians(self.dir))
         self.y -= dist*math.sin(math.radians(self.dir))
+    #update the player's .img for the current tick
     def update_img(self):
         self.img = player_sheet.get_frame((pygame.time.get_ticks()//(math.exp(-0.5*self.speed)))%3, 0)
+    #reset the player's position and values
     def kill(self):
         self.x, self.y = level_bounds[level_num][0] + SCREEN_WIDTH/2, level_bounds[level_num][2] + SCREEN_HEIGHT/2
         self.dir = 0
@@ -127,6 +129,7 @@ class Counter:
         self.y = y
         self.color = font_color
         self.count = 0
+    #draw the counter
     def draw(self):
         screen.blit(self.img, (self.x, self.y))
         text = self.font.render(f":{self.count}", False, self.color)
@@ -136,10 +139,12 @@ class Wave(GameThing):
     def __init__(self, up):
         super().__init__(screen_x + SCREEN_WIDTH, (not up)*SCREEN_HEIGHT + ((up-1) * wave_sheet.get_frame(0, 0).get_height() * 12), wave_sheet.get_frame(0, 0), 12, spritesheet=[wave_sheet, 150])
         self.up = up
+    #move the wave left
     def move(self):
         self.x -= 5
         if self.x <= -SCREEN_WIDTH:
             self.kill()
+    #draw the wave
     def draw(self):
         self.position()
         self.update_img()
@@ -149,47 +154,58 @@ class Wave(GameThing):
         screen.blit(surface, (self.rect.x, self.rect.y))
 #the rock class
 class Rock(GameThing):
+    #the bg is True when the rock is in the background being thrown by the rock guy
     def __init__(self, x, bg=False):
         self.bg = bg
         super().__init__(x*(not self.bg), (-SCREEN_HEIGHT)*(not self.bg) + (SCREEN_HEIGHT - rock_sheet.image.get_height()/4 * 4)*self.bg, rock_img, 3 - 2*self.bg)
+    #moves the rock down
     def move(self):
         self.y += 10*(not self.bg) + -5*(self.bg)
         if (self.y > SCREEN_HEIGHT and not self.bg) or (self.y < -SCREEN_HEIGHT and self.bg):
             self.kill()
+    #puts the rock rect in the correct spot on screen
     def position(self):
         if not self.bg:
             super().position()
         else:
             self.rect.x = 7*SCREEN_WIDTH - 0.5 * screen_x + (rock_sheet.image.get_width()*6 - self.rect.width)/2
             self.rect.y = self.y
+#the meteor class
 class Meteor(GameThing):
     def __init__(self, x):
         super().__init__(x, -SCREEN_HEIGHT, fire_sheet.get_frame(0, 0), 4, spritesheet=[fire_sheet, 60])
+    #moves down and a bit to the left
     def move(self):
         self.x -= 3
         self.y += 10
         if self.y > SCREEN_HEIGHT*2:
             self.kill()
+#a class for the rock that is broked
 class BreakRock:
     def __init__(self, broken=0, img=mine_sheet.get_frame(0, 0)):
         self.broken = broken
         self.img = img
+    #can be mined
     def mine(self):
         self.broken += 1
+    #to draw the rock on screen
     def draw(self):
         self.img = mine_sheet.get_frame(self.broken, 0)
         self.img = pygame.transform.scale(self.img, (min(SCREEN_HEIGHT, SCREEN_WIDTH), min(SCREEN_HEIGHT, SCREEN_WIDTH)))
         screen.blit(self.img, ((SCREEN_WIDTH-SCREEN_HEIGHT)/2 * (SCREEN_WIDTH>SCREEN_HEIGHT), (SCREEN_HEIGHT-SCREEN_WIDTH)/2 * (SCREEN_HEIGHT>SCREEN_WIDTH)))
+#a class for the Disney castle
 class Castle:
     def __init__(self):
         self.img = disney_sheet.get_frame(0, 0)
         self.topleft = ((SCREEN_WIDTH-SCREEN_HEIGHT)/2 * (SCREEN_WIDTH>SCREEN_HEIGHT), (SCREEN_HEIGHT-SCREEN_WIDTH)/2 * (SCREEN_HEIGHT>SCREEN_WIDTH))
         self.POINTS = [(-SCREEN_WIDTH, -SCREEN_WIDTH, 0), (0.1, 0.5, 45), (0.2, 0.35, 30), (0.3, 0.28, 20), (0.44, 0.25, 10), (0.6, 0.275, 0), (0.7, 0.34, -10), (0.79, 0.43, -20), (0.82, 0.55, -60), (0.85, 0.65, -80)]
+    #draw using frame number
     def draw(self, frame):
         screen.fill((48, 68, 212))
         self.img = disney_sheet.get_frame(frame, 0)
         self.img = pygame.transform.scale(self.img, (min(SCREEN_HEIGHT, SCREEN_WIDTH), min(SCREEN_HEIGHT, SCREEN_WIDTH)))
         screen.blit(self.img, self.topleft)
+    #do the animation
     def fly(self):
         player_img = player_sheet.get_frame(0, 0)
         player_img = pygame.transform.scale_by(player_img, 4)
@@ -245,6 +261,7 @@ def fade(out, length):
         pygame.display.flip()
         time.sleep(length/25)
     screen.blit(screen_backup, (0, 0))
+#a function to fade out but it is a weird animation
 def ruin(screen, length):
     ruin_bg = screen.copy()
     backup_screen = screen.copy()
