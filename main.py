@@ -514,7 +514,7 @@ while running:
 
 #fade out and exit if X clicked
 if level_num < 0:
-    fade(true, 0.5)
+    fade(True, 0.5)
     pygame.quit()
     exit(0)
 
