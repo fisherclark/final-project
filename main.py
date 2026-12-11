@@ -180,7 +180,7 @@ class Meteor(GameThing):
         self.y += 10
         if self.y > SCREEN_HEIGHT*2:
             self.kill()
-#a class for the rock that is broked
+#a class for the rock that is broken
 class BreakRock:
     def __init__(self, broken=0, img=mine_sheet.get_frame(0, 0)):
         self.broken = broken
@@ -349,14 +349,16 @@ while running:
 
     #set which keys are pressed
     get_pressed(WITH_CONTROLLER)
-
+    
+    #move the player
     move_player(player)
 
     #collision
     for plat in platforms:
         plat.position()
     player.position()
-    plat_touches = pygame.sprite.spritecollide(player, platforms, False)
+    plat_touches = pygame.sprite.spritecollide(player, platforms, False) #gets collided platforms
+    #a bunch of math to see where the player hit the platform and do thigs respectively.
     if plat_touches:
         hit_plat = plat_touches[0]
         collision_bounds = (player.speed+1)
@@ -380,16 +382,16 @@ while running:
             player.xvel *= -1
     else:
         player.on_plat = False
-    star_touches = pygame.sprite.spritecollide(player, stars, True)
+    star_touches = pygame.sprite.spritecollide(player, stars, True) #get the stars collided with
     for star in star_touches:
-        starnum.count += 1
+        starnum.count += 1 #add a point for every star collected
 
-    if starnum.count >= 15:
+    if starnum.count >= 15: #when the player gets 15 stars, create a portal
         try:
             portal
             if player.rect.colliderect(portal.rect):
-                running = False
-        except NameError:
+                running = False #if the portal is touched go to the next level
+        except NameError: #if there is no portal make one
             portal = GameThing(player.x + (800*abs(player.xvel)/player.xvel), player.y, portal_sheet.get_frame(0, 0), 5, spritesheet=[portal_sheet, 100])
 
     #drawing things
@@ -415,6 +417,7 @@ if level_num < 0:
     pygame.quit()
     exit(0)
 
+#fade into black
 fade(True, 1)
 level_num += 1
 
@@ -426,7 +429,7 @@ platforms.empty()
 bg = pygame.image.load("Mountainous sky.png").convert()
 bg = pygame.transform.scale(bg, (SCREEN_WIDTH, SCREEN_HEIGHT))
 
-#new objects
+#new sprite groups
 waves = pygame.sprite.Group()
 rocks = pygame.sprite.Group()
 bg_rocks = pygame.sprite.Group()
@@ -450,11 +453,14 @@ while running:
         if event.type == pygame.QUIT:
             running = False
             level_num = -1
-
+    
+    #get pressed buttons
     get_pressed(WITH_CONTROLLER)
 
+    #move player
     move_player(player)
 
+    #spawn waves, rocks, and meteors
     if player.x < 10*SCREEN_WIDTH:
         if max(((wave.x * (wave.x < (screen_x + 2*SCREEN_WIDTH))) for wave in waves), default = 0) < screen_x + SCREEN_WIDTH/3:
             waves.add(Wave(random.randint(0, 1)))
@@ -472,10 +478,13 @@ while running:
         if elapsed_sec >= 0.5:
             elapsed_sec -= 0.5
             meteors.add(Meteor(random.randint(int(screen_x+SCREEN_WIDTH/2), int(screen_x+3*SCREEN_WIDTH))))
+
+    #move waves, rocks, and meteors
     for wave in waves: wave.move()
     for rock in rocks: rock.move()
     for meteor in meteors: meteor.move()
 
+    #check for collision between the player and waves, rocks, and meteors using sprite masks for better collision than rectangles because waves and meteors have lots of empty space.
     player.position()
     for wave in waves: wave.position()
     for rock in rocks: rock.position()
@@ -486,86 +495,100 @@ while running:
         if pygame.sprite.spritecollide(player, rocks, False, pygame.sprite.collide_mask): player.kill()
     if pygame.sprite.spritecollide(player, meteors, False):
         if pygame.sprite.spritecollide(player, meteors, False, pygame.sprite.collide_mask): player.kill()
+
+    #draw everything
     background_stuff()
     player.draw()
     for wave in waves: wave.draw()
     for rock in rocks: rock.draw()
     for meteor in meteors: meteor.draw()
     pygame.display.flip()
+
+    #stop if player reaches the end
     if player.x >= 30.47*SCREEN_WIDTH:
         running = False
         level_num += 1
 
+    #constant 60 fps
     dt = clock.tick(60)
 
+#fade out and exit if X clicked
 if level_num < 0:
     fade(true, 0.5)
     pygame.quit()
     exit(0)
 
+#fade to black
 fade(True, 2)
 
+#delete sprites
 meteors.empty()
 rocks.empty()
 waves.empty()
 bg_rocks.empty()
 
+#add new BreakRock and fill screen
 rock = BreakRock()
 screen.fill((43, 181, 80))
 rock.draw()
 fade(False, 0.75)
 
+#level 3
 pygame.event.clear()
 running = True
 while running:
     for event in pygame.event.get():
-        if event.type == pygame.QUIT:
+        #If X clicked leave
+        if event.type == pygame.QUIT: 
             running = False
             level_num = -1
+        #If button clicked mine rock
         elif event.type == pygame.JOYBUTTONDOWN or event.type == pygame.KEYDOWN or event.type == pygame.MOUSEBUTTONDOWN:
-            if WITH_CONTROLLER and event.type == pygame.JOYBUTTONDOWN:
+            if WITH_CONTROLLER and event.type == pygame.JOYBUTTONDOWN: #controller button
                 if event.button == 2 or event.button == 1:
                     rock.mine()
                     if rock.broken >= 5:
                         running = False
                         level_num += 1
-            elif event.type == pygame.MOUSEBUTTONDOWN:
+            elif event.type == pygame.MOUSEBUTTONDOWN: #mouse click
                 rock.mine()
                 if rock.broken >= 5:
                     running = False
                     level_num += 1
-            else:
+            else: #key press (space or down arrow)
                 if event.key == pygame.K_SPACE or event.key == pygame.K_DOWN:
                     rock.mine()
                     if rock.broken >= 5:
                         running = False
                         level_num += 1
-
+    #draw screen
     if running:
         screen.fill((43, 181, 80))
         rock.draw()
         pygame.display.flip()
 
+#if X then fade out and exit
 if level_num < 0:
     fade(True, 0.5)
     pygame.quit()
     exit(0)
 
+#add Castle
 castle = Castle()
-ruin(screen, 1.5)
-fade(True, 0.5)
-castle.draw(0)
-time.sleep(1)
-fade(False, 0.5)
-time.sleep(1)
-castle.fly()
-time.sleep(3)
-fade(True, 1)
-screen.fill((0, 0, 0))
-win = font.render("You won!", False, (255, 255, 255))
-player_img = pygame.transform.scale_by(player_sheet.get_frame(0, 0), 5)
-screen.blit(win, ((SCREEN_WIDTH-win.get_width())/2, (SCREEN_HEIGHT-win.get_height())/2))
-screen.blit(player_img, ((SCREEN_WIDTH+win.get_width()-1.8*player_img.get_width())/2, (SCREEN_HEIGHT+win.get_height()-2.3*player_img.get_height())/2))
-fade(False, 0.5)
-time.sleep(8)
-pygame.quit()
+ruin(screen, 1.5) #weird animation
+fade(True, 0.5) #fade out to black
+castle.draw(0) #add castle to screen
+time.sleep(1) #wait on black screen
+fade(False, 0.5) #fade into castle
+time.sleep(1) #look at castle
+castle.fly() #do castle arch animation
+time.sleep(3) #3 second wait
+fade(True, 1) #fade out to black
+screen.fill((0, 0, 0)) #black baackground
+win = font.render("You won!", False, (255, 255, 255)) #win text
+player_img = pygame.transform.scale_by(player_sheet.get_frame(0, 0), 5) #Kenneth image
+screen.blit(win, ((SCREEN_WIDTH-win.get_width())/2, (SCREEN_HEIGHT-win.get_height())/2)) #win text on screen
+screen.blit(player_img, ((SCREEN_WIDTH+win.get_width()-1.8*player_img.get_width())/2, (SCREEN_HEIGHT+win.get_height()-2.3*player_img.get_height())/2)) #Kenneth as exclamation dot
+fade(False, 0.5) #fade in
+time.sleep(8) #8 second feeling of "I won."    
+pygame.quit() #deinitialize pygame (closes window)
